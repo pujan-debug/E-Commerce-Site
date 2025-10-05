@@ -1,0 +1,304 @@
+{% extends 'HTML/Layout/main.html' %}
+
+{% block title %}
+ShopKart | {{ products.name | title }}
+{% endblock title %}
+
+{% block content %}
+<style>
+  /* Custom styles for professional look */
+  .product-details-section {
+    background-color: #f8f9fa;
+    padding: 2rem 0;
+    min-height: 600px;
+  }
+  .product-image-container {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+  .product-image {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  .product-image:hover {
+    transform: scale(1.1);
+  }
+  .trending-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background-color: #ff4444;
+    color: white;
+    padding: 5px 10px;
+    font-size: 0.85rem;
+    border-radius: 5px;
+  }
+  .custom-select-sm {
+    width: 120px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .discount-badge {
+    background-color: #28a745;
+    color: white;
+    font-size: 0.9rem;
+    padding: 5px 10px;
+    border-radius: 5px;
+  }
+  .product-info h5 {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .product-info p {
+    font-size: 1rem;
+    color: #6c757d;
+  }
+  .price-section .original-price {
+    text-decoration: line-through;
+    color: #dc3545;
+    font-size: 1.1rem;
+  }
+  .price-section .offer-price {
+    color: #007bff;
+    font-size: 1.3rem;
+    font-weight: bold;
+  }
+  .action-buttons .btn {
+    font-size: 1rem;
+    padding: 0.5rem 1.5rem;
+  }
+  .details-section {
+    margin-top: 2rem;
+    border-top: 1px solid #dee2e6;
+    padding-top: 1rem;
+  }
+  @media (max-width: 768px) {
+    .product-image {
+      height: 300px;
+    }
+    .custom-select-sm {
+      width: 100%;
+    }
+    .input-group {
+      width: 100% !important;
+    }
+  }
+</style>
+
+<section class="product-details-section">
+  <div class="container">
+    <div class="row">
+      <!-- Breadcrumb and Messages -->
+      <div class="col-12 mb-3">
+        <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'collections' products.category.name %}">{{ products.category.name }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ products.name | title }}</li>
+          </ol>
+        </nav>
+        {% include 'HTML/Layout/INC/message.html' %}
+      </div>
+
+      <!-- Product Image -->
+      <div class="col-md-6 mb-4">
+        <div class="product-image-container">
+          {% if products.trending %}
+            <span class="trending-badge">Trending</span>
+          {% endif %}
+          <img src="{{ products.product_image.url }}" class="product-image" alt="{{ products.name | title }}"
+               title="Hover to zoom">
+        </div>
+      </div>
+
+      <!-- Product Information -->
+      <div class="col-md-6 mb-4 product-info">
+        <h5 class="text-success">{{ products.name | upper }}</h5>
+        <p class="vendor">Brand: {{ products.vendor | title }}</p>
+        <div class="price-section d-flex align-items-center gap-3">
+          <span class="offer-price">Rs. {{ products.selling_price }}</span>
+          <span class="original-price">Rs. {{ products.original_price }}</span>
+          
+        </div>
+        <p class="description mt-3">{{ products.description }}</p>
+
+        <!-- Stock and Quantity -->
+        {% if products.quantity > 0 %}
+          <div class="stock-info my-3">
+            <span class="badge bg-info text-dark">In Stock: {{ products.quantity }}</span>
+            {% if products.quantity <= 5 %}
+              <span class="badge bg-warning text-dark">Only {{ products.quantity }} left!</span>
+            {% endif %}
+          </div>
+          <div class="input-group mb-3" style="width:150px;">
+            <button type="button" class="input-group-text bg-success text-light" id="btnMinus">
+              <i class="fa fa-minus"></i>
+            </button>
+            <input type="text" id="txtQty" value="1" class="form-control text-center">
+            <button type="button" class="input-group-text bg-success text-light" id="btnPlus">
+              <i class="fa fa-plus"></i>
+            </button>
+          </div>
+
+          <!-- Size and Color Selection -->
+          <div class="variant-selection my-3">
+            <div class="mb-3">
+              <label for="size-select" class="form-label">Size:</label>
+              <select id="size-select" class="form-select form-select-sm custom-select-sm" required>
+                <option value="" disabled selected>Choose a size</option>
+                {% for size in sizes %}
+                  <option value="{{ size }}">{{ size }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="color-select" class="form-label">Color:</label>
+              <select id="color-select" class="form-select form-select-sm custom-select-sm" required>
+                <option value="" disabled selected>Choose a color</option>
+                {% for color in colors %}
+                  <option value="{{ color }}">{{ color }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-buttons d-flex gap-2">
+            <input type="hidden" value="{{ products.id }}" id="pid">
+            <button type="button" class="btn btn-primary" id="btnCart">
+              <i class="fa fa-shopping-cart"></i> Add to Cart
+            </button>
+            <button type="button" class="btn btn-outline-danger" id="btnFav">
+              <i class="fa fa-heart"></i> Add to Favorites
+            </button>
+          </div>
+        {% else %}
+          <div class="stock-info my-3">
+            <span class="badge bg-danger text-light">Out of Stock</span>
+          </div>
+          <button class="btn btn-secondary" disabled>
+            <i class="fa fa-minus"></i> Out of Stock
+          </button>
+        {% endif %}
+
+        <!-- Additional Details -->
+        <div class="details-section">
+          <h6>Product Details</h6>
+          <ul class="list-unstyled">
+            <li><strong>Material:</strong> {{ products.material|default:"100% Cotton" }}</li>
+            <li><strong>Care Instructions:</strong> {{ products.care_instructions|default:"Machine wash cold" }}</li>
+            <li><strong>Delivery:</strong> Free shipping on orders above Rs. 999</li>
+            <li><strong>Return Policy:</strong> 30-day return guarantee</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function(event) {
+  const btnPlus = document.getElementById("btnPlus");
+  const btnMinus = document.getElementById("btnMinus");
+  const txtQty = document.getElementById("txtQty");
+  const pid = document.getElementById("pid");
+  const btnCart = document.getElementById("btnCart");
+  const btnFav = document.getElementById("btnFav");
+  const sizeSelect = document.getElementById("size-select");
+  const colorSelect = document.getElementById("color-select");
+
+  btnPlus.addEventListener("click", function() {
+    let qty = parseInt(txtQty.value, 10);
+    qty = isNaN(qty) ? 0 : qty;
+    let maxQty = parseInt("{{ products.quantity|default:0 }}", 10);
+    if (qty < maxQty) {
+      qty++;
+      txtQty.value = qty;
+    }
+  });
+
+  btnMinus.addEventListener("click", function() {
+    let qty = parseInt(txtQty.value, 10);
+    qty = isNaN(qty) ? 0 : qty;
+    if (qty > 1) {
+      qty--;
+      txtQty.value = qty;
+    }
+  });
+
+  btnCart.addEventListener("click", function() {
+    let qty = parseInt(txtQty.value, 10);
+    qty = isNaN(qty) ? 0 : qty;
+    const selectedSize = sizeSelect.value;
+    const selectedColor = colorSelect.value;
+
+    if (!selectedSize) {
+      alert("Please select a size.");
+      return;
+    }
+    if (!selectedColor) {
+      alert("Please select a color.");
+      return;
+    }
+    if (qty <= 0) {
+      alert("Please enter a valid quantity.");
+      return;
+    }
+
+    let postObj = {
+      product_qty: qty,
+      pid: pid.value,
+      selected_size: selectedSize,
+      selected_color: selectedColor
+    };
+
+    fetch("/addtocart", {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(postObj)
+    })
+    .then(response => response.json())
+    .then(data => {
+      alert(data.status);
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred while adding to cart.');
+    });
+  });
+
+  btnFav.addEventListener("click", function() {
+    let postObj = {
+      pid: pid.value
+    };
+    fetch("/fav", {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': '{{ csrf_token }}'
+      },
+      body: JSON.stringify(postObj)
+    })
+    .then(response => response.json())
+    .then(data => {
+      alert(data.status);
+    })
+    .catch(error => {
+      console.error('Error:', error);
+      alert('An error occurred while adding to favorites.');
+    });
+  });
+});
+</script>
+{% endblock content %}
